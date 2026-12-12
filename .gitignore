@@ -1,0 +1,6 @@
+.env
+.venv/
+**pycache**/
+**/**pycache**/
+*.py[cod]
+/data/train.csv
