@@ -1,120 +1,74 @@
 # Özel Günlerde Perakende Satış Tahmini
 
-## 1. Proje Hakkında
+## 1. Proje Başlığı ve Kısa Açıklama
 
-Bu projenin amacı, Corporación Favorita mağazalarındaki günlük satışları incelemek; özel günlerdeki satışları karşılaştırmak ve mağaza ile ürün kategorisi düzeyinde satış tahmini yapmaktır. Çalışmada önce temel veri kontrolleri ve basit bir tahmin yöntemi uygulanmış, ardından geçmiş satış özelliklerini kullanan bir makine öğrenmesi modeli değerlendirilmiştir.
+**SpecialDaySalesPrediction**, Corporación Favorita mağazalarının günlük satışlarını inceleyen ve mağaza-ürün kategorisi düzeyinde satış tahmini yapan bir veri analizi ve makine öğrenmesi projesidir. Çalışma; temel bir tahmin yöntemini, ilk model sürümünü ve geçmiş satış özellikleri eklenmiş ikinci sürümü aynı zaman bazlı doğrulama aralığında karşılaştırır.
 
-Tahmin kayıtları tarih, mağaza ve ürün kategorisi düzeyindedir. Model başarısı, eğitim verisinden sonraki bir zaman aralığı ayrılarak doğrulama verisi üzerinde ölçülür.
+## 2. Projenin Amacı
 
-## 2. Kullanılan Teknolojiler
+Projenin amacı, satış verilerindeki zaman, mağaza, ürün kategorisi, promosyon ve özel gün bilgilerini kullanarak günlük satışları tahmin etmek; Baseline, V1 ve V2 yöntemlerinin tahmin performanslarını ortak bir doğrulama dönemi üzerinden karşılaştırmaktır. Özel günlerle satışlar arasındaki gözlenen ilişkiler betimleyici niteliktedir; tek başına nedensellik göstermez.
 
-- **Python:** Veri işleme, analiz ve model kodları.
-- **Pandas:** CSV dosyalarını okuma, temizleme ve gruplama.
-- **NumPy:** Sayısal işlemler ve hata hesaplamaları.
-- **Matplotlib:** Analiz ve model sonuçlarını grafiklerle gösterme.
-- **Scikit-learn:** `HistGradientBoostingRegressor` modeli.
-- **PostgreSQL:** İsteğe bağlı veritabanı bağlantısı ve satış verisi aktarımı.
-- **SQLAlchemy:** Python ile PostgreSQL arasında bağlantı kurma.
-- **psycopg:** SQLAlchemy tarafından kullanılan PostgreSQL sürücüsü.
-- **Docker:** PostgreSQL'i bir konteynerde çalıştırmak için kullanılabilir. Teslim klasöründe Dockerfile veya Docker Compose yapılandırması bulunmadığından Docker kurulumu proje tarafından otomatik yapılmaz.
+## 3. Kullanılan Teknolojiler
 
-## 3. Veri Seti
+- **Python** — veri işleme, analiz ve modelleme
+- **Pandas, NumPy** — tablo ve sayısal işlemler
+- **Matplotlib** — grafik üretimi
+- **scikit-learn** — `HistGradientBoostingRegressor`
+- **PostgreSQL, SQLAlchemy, psycopg** — isteğe bağlı veritabanı kaynağı ve aktarım
+- **python-dotenv** — yerel `.env` dosyasından yapılandırma okuma
 
-Proje, Corporación Favorita perakende satış veri setinin CSV dosyalarını kullanır:
-
-- **`data/train.csv`:** Günlük mağaza ve ürün kategorisi satışları. Veri kontrolü, eğitim/doğrulama ayırımı, basit tahmin, model özellikleri ve satış analizlerinde kullanılır.
-- **`data/stores.csv`:** Mağazaların şehir ve eyalet bilgileri. Özellikle yerel ve bölgesel tatilleri mağazalarla eşleştirmek için kullanılır.
-- **`data/holidays_events.csv`:** Özel günlerin tarih, tür ve yer bilgileri. Özel gün özellikleri ve özel gün analizlerinde kullanılır.
-`data/` klasöründe ayrıca `test.csv` ve `sample_submission.csv` bulunur; mevcut model ve analiz betikleri bunları kullanmaz.
+Bağımlılıklar [requirements.txt](requirements.txt) dosyasında listelenmiştir.
 
 ## 4. Proje Klasör Yapısı
 
-- **`python/`:** Veri inceleme, özellik hazırlama, model eğitimi, analiz, grafik ve PostgreSQL aktarım betiklerinin tamamı.
-- **`data/`:** Kaynak CSV dosyaları (`train.csv`, `stores.csv`, `holidays_events.csv`) ile kullanılmayan `test.csv` ve `sample_submission.csv`.
-- **`grafikler/`:** Önceden oluşturulmuş grafikler ve betiklerin kaydettiği grafik çıktıları.
-- **`sonuclar/`:** Tahmin hata kayıtları ile mağaza ve kategori metriklerini içeren CSV dosyaları.
-- **`python/basit_tahmin.py`:** Aynı mağaza ve kategori için yedi gün önceki gerçek satışı tahmin olarak kullanır.
-- **`python/ozellik_hazirlama.py`:** Takvim, mağaza, kampanya ve özel gün özelliklerini hazırlar.
-- **`python/veri_erisim.py`:** `DATA_SOURCE` ayarına göre CSV veya PostgreSQL kaynaklarını ortak arayüzle okur; ayar yoksa CSV kullanılır.
-- **`python/gecikmeli_ozellikler.py`:** Seçili veri kaynağındaki satışlardan önceki satış gecikmelerini ve hareketli ortalamayı oluşturur.
-- **`python/model_egitimi.py`:** Temel özelliklerle ilk `HistGradientBoostingRegressor` modelini eğitir.
-- **`python/model_egitimi_v2.py`:** Temel özelliklere geçmiş satış özelliklerini ekleyerek geliştirilmiş modeli eğitir; her çalıştırmada `sonuclar/model_karsilastirma.csv`, `sonuclar/v2_tahminler.csv` ve `grafikler/model_performans_karsilastirma.png` dosyalarını günceller.
-- **`python/tahmin_kaydet.py`:** V2 doğrulama tahminlerini benzersiz çalışma kimliğiyle PostgreSQL'deki ayrı `model_tahminleri` tablosuna transaction içinde kaydeder.
-- **`python/grafikler.py`:** Satış ve özel gün karşılaştırmalarını ekranda gösterir.
-- **`python/tahmin_grafikleri.py`, `python/ozel_gun_model_analizi.py`, `python/ozel_gun_hata_analizi.py`, `python/en_yuksek_tahmin_hatalari.py`, `python/magaza_kategori_model_analizi.py`:** V2 tahminlerini grafik ve alt grup analizlerinde kullanır.
-- **`python/database.py`:** PostgreSQL bağlantısını sınar ve `public.satislar` tablosundaki toplam kayıt sayısını salt okunur sorguyla gösterir.
-- **`python/veri_aktar.py`:** Verileri mevcut PostgreSQL `satislar` tablosuna eklemek için isteğe bağlı aktarım betiğidir.
-- **`python/referans_verilerini_aktar.py`:** `stores.csv` ve `holidays_events.csv` verilerini `public.magazalar` ve `public.tatil_etkinlikleri` tablolarına idempotent biçimde aktarır.
-
-## 5. Kurulum
-
-Komutları proje ana klasöründe çalıştırın. Windows PowerShell için:
-
-```powershell
-py -m venv .venv
-.\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-Copy-Item .env.example .env
+```text
+SpecialDaySalesPrediction/
+├── data/
+│   ├── holidays_events.csv
+│   ├── sample_submission.csv
+│   ├── stores.csv
+│   ├── test.csv
+│   └── train.csv                 # Kaggle'dan edinilip yerel olarak eklenir
+├── grafikler/                    # Üretilmiş PNG grafikler
+├── python/                       # Analiz, model ve veri aktarım betikleri
+├── sonuclar/                     # Metrikler, tahminler ve analiz CSV'leri
+├── .env.example                  # PostgreSQL için örnek yapılandırma
+├── requirements.txt
+└── README.md
 ```
 
-PostgreSQL betiklerini kullanacaksanız `.env` dosyasındaki `DATABASE_URL` değerini kendi PostgreSQL bağlantı bilgilerinizle ayarlayın. `.env` dosyası gizli bağlantı bilgisi içerdiğinden paylaşılmamalıdır. Veri kaynağı belirtilmezse mevcut CSV tabanlı çalışma kullanılır; PostgreSQL, model özellikleri için isteğe bağlıdır.
+Başlıca model ve veri betikleri: `python/basit_tahmin.py`, `python/model_egitimi.py`, `python/model_egitimi_v2.py`, `python/ozellik_hazirlama.py`, `python/gecikmeli_ozellikler.py` ve `python/veri_erisim.py`.
 
-PostgreSQL bağlantısını sınamak için `python .\python\database.py` komutu kullanılabilir. `python/veri_aktar.py` satış aktarımı için ayrı ve isteğe bağlıdır; hedef `public.satislar` tablosunun önceden mevcut olmasını bekler.
+## 5. Veri Setinin Açıklaması
 
-## 6. Çalıştırma
+Proje, Kaggle'daki [Corporación Favorita Grocery Sales Forecasting](https://www.kaggle.com/competitions/favorita-grocery-sales-forecasting/data) yarışmasının CSV veri yapısını kullanır:
 
-Önerilen temel çalışma sırası:
+- **`data/train.csv`** — `date`, `store_nbr`, `family`, `onpromotion` ve `sales` sütunlarını içeren tarih, mağaza, ürün kategorisi, promosyon ve gerçek satış kayıtları. Baseline ve model betiklerinin gereksinim duyduğu dosyadır; GitHub deposuna yüklenmez.
+- **`data/stores.csv`** — mağazaların şehir, eyalet ve diğer mağaza bilgileri.
+- **`data/holidays_events.csv`** — tatil ve etkinlik bilgileri.
+- **`data/test.csv`** ve **`data/sample_submission.csv`** — depoda bulunan yarışma dosyaları; mevcut eğitim ve doğrulama akışında kullanılmaz.
 
-```powershell
-python .\python\basit_tahmin.py
-python .\python\model_egitimi.py
-python .\python\model_egitimi_v2.py
-```
+### `train.csv` dosyasını edinme
 
-Modeller eğitim/doğrulama ayırımını kendi kodlarında uygular. `model_egitimi.py`, `ozellik_hazirlama.py` dosyasını; `model_egitimi_v2.py` ise hem `ozellik_hazirlama.py` hem `gecikmeli_ozellikler.py` dosyalarını kendi içinde çalıştırır. Bu nedenle özellik dosyalarını modelden önce çalıştırmak zorunlu değildir; ayrı çalıştırıldıklarında özellik kontrollerini gösterirler.
+1. Kaggle yarışması sayfasına giriş yapın ve veri indirme koşullarını kabul edin.
+2. Yarışmanın **Data** bölümünden veri arşivini indirin.
+3. Arşivden `train.csv` dosyasını çıkarın.
+4. Dosyayı proje içindeki `data` klasörüne, dosya adını değiştirmeden `data/train.csv` konumuna yerleştirin.
 
-CSV kullanımı varsayılandır. PostgreSQL'den V2 özellikleri oluşturmak için `.env` içinde `DATABASE_URL` ayarlı ve `public.satislar`, `public.magazalar`, `public.tatil_etkinlikleri` tabloları hazır olmalıdır. Gerekirse referans tablolarını hazırladıktan sonra PowerShell'de kaynağı seçin:
+Model komutları bu konumu bekler. Dosya eksikse CSV tabanlı eğitim ve tahmin betikleri çalışamaz.
 
-```powershell
-python .\python\referans_verilerini_aktar.py
-$env:DATA_SOURCE = "postgresql"
-python .\python\model_egitimi_v2.py
-```
+## 6. Modelin Çalışma Yöntemi
 
-CSV tabanlı çalışmaya dönmek için aynı PowerShell oturumunda:
+1. Satış kayıtları mağaza ve tatil verileriyle birleştirilir. Ulusal tatiller tüm mağazalarla; bölgesel ve yerel tatiller ise mağazaların eyalet ve şehir bilgileriyle eşleştirilir.
+2. Temel özelliklere yıl, ay, gün, haftanın günü, mağaza numarası, ürün kategorisi (`family`), promosyon (`onpromotion`) ve tatil göstergesi eklenir. Tahmin hedefi `sales` sütunudur ve özelliklerden ayrı tutulur.
+3. Zaman sırası korunarak **2017-05-16** tarihinden önceki kayıtlar eğitim, bu tarih ve sonrası doğrulama için kullanılır.
+4. **Baseline**, aynı mağaza ve ürün kategorisinin yedi gün önceki satışını tahmin olarak kullanır.
+5. **V1**, temel özelliklerle `HistGradientBoostingRegressor` modelini eğitir.
+6. **V2**, V1'in temel özelliklerine aynı mağaza ve kategori için 7, 14 ve 28 günlük satış gecikmelerini ve önceki 7 günlük hareketli satış ortalamasını ekler. Hareketli ortalama mevcut günü dışarıda bırakır.
 
-```powershell
-$env:DATA_SOURCE = "csv"
-python .\python\model_egitimi_v2.py
-```
+## 7. Baseline, V1 ve V2 Performans Karşılaştırması
 
-Seçilen kaynak yalnızca verinin nereden okunduğunu değiştirir. Satış satırlarının sırası, tatil eşleştirmesi, gecikmeli özellikler ve `2017-05-16` eğitim/doğrulama sınırı korunur. V2 her çalıştığında karşılaştırma CSV'si, tüm doğrulama tahminlerini içeren CSV ve performans grafiği proje kökündeki `sonuclar/` ve `grafikler/` klasörlerinde güncellenir; analiz betikleri V2'yi `runpy` ile çağırdığında da bu dosyalar yenilenir. V2 doğrudan PostgreSQL kaynağıyla çalıştırıldığında doğrulama tahminleri ayrıca `model_tahminleri` tablosuna yeni bir `run_id` ile kaydedilir. CSV kaynağında PostgreSQL kaydı yapılmaz.
-
-Grafikler ve model hata analizleri için, temel model çalıştırmalarından sonra istenen betikleri çalıştırabilirsiniz:
-
-```powershell
-python .\python\01_veri_inceleme.py
-python .\python\02_ozel_gun_inceleme.py
-python .\python\03_satis_karsilastirma.py
-python .\python\04_ozel_gun_grafigi.py
-python .\python\05_grafikleri_kaydet.py
-python .\python\grafikler.py
-python .\python\tahmin_grafikleri.py
-python .\python\ozel_gun_model_analizi.py
-python .\python\ozel_gun_hata_analizi.py
-python .\python\en_yuksek_tahmin_hatalari.py
-python .\python\magaza_kategori_model_analizi.py
-```
-
-`grafikler.py` grafikleri ekranda gösterir; `05_grafikleri_kaydet.py` ilk üç betik grafiğini dosyaya kaydeder. V2 modelini kullanan tahmin grafikleri ve hata analizleri, tahminleri elde etmek için `model_egitimi_v2.py` dosyasını yeniden çalıştırır; dolayısıyla her biri modeli tekrar eğitir. Oluşan grafikler `grafikler/`, analiz tabloları ise ilgili betiğe göre `sonuclar/` klasörüne kaydedilir.
-
-PostgreSQL veri aktarımı model akışından bağımsızdır. Hedef tablo ve bağlantı hazırsa önce `python .\python\database.py` ile bağlantıyı kontrol edin; ardından aktarımı başlatmak için `python .\python\veri_aktar.py` çalıştırılabilir.
-
-Mağaza ve tatil referans tablolarını hazırlamak için `python .\python\referans_verilerini_aktar.py` komutunu çalıştırın. Bu betik `public.magazalar` ve `public.tatil_etkinlikleri` tablolarını yoksa oluşturur, mevcut kayıtları silmeden eksikleri ekler ve aktarım sonuçlarını doğrular. `public.satislar` tablosuna dokunmaz.
-
-## 7. Model Sonuçları
-
-Aşağıdaki modeller aynı doğrulama dönemi (`2017-05-16` ve sonrası) ve aynı doğrulama kayıtları üzerinde karşılaştırılmıştır. MAE ortalama mutlak hatadır; RMSE kare hata ortalamasının kareköküdür; WAPE ise mutlak hata toplamının gerçek satışların mutlak toplamına oranının yüzde değeridir. Baseline ve V1 değerleri referans sonuçlarıdır; V2 değerleri her çalıştırmada yeniden hesaplanır.
+Aşağıdaki sonuçlar `2017-05-16`–`2017-08-15` doğrulama dönemi için, `sonuclar/model_karsilastirma.csv` dosyasında kayıtlı değerlerdir. Değerler dört ondalık basamakla gösterilmiştir.
 
 | Model | MAE | RMSE | WAPE |
 |---|---:|---:|---:|
@@ -122,16 +76,79 @@ Aşağıdaki modeller aynı doğrulama dönemi (`2017-05-16` ve sonrası) ve ayn
 | HistGradientBoosting V1 | 117.1799 | 340.1509 | %24.4286 |
 | HistGradientBoosting V2 | 62.9269 | 230.2018 | %13.1184 |
 
-V2 çalıştırması üç dosyayı günceller:
+MAE ortalama mutlak hatayı, RMSE kare hata ortalamasının karekökünü, WAPE ise toplam mutlak hatanın gerçek satışların mutlak toplamına oranını yüzde olarak ifade eder. Bu ölçütlerde daha düşük değer, bu doğrulama verisinde daha düşük tahmin hatasına karşılık gelir.
 
-- **`sonuclar/model_karsilastirma.csv`:** Üç modelin MAE, RMSE, WAPE değerleri ve ortak doğrulama dönemi bilgisi.
-- **`sonuclar/v2_tahminler.csv`:** V2 doğrulama tahminlerinin tamamı; `tarih`, `magaza`, `kategori`, `gercek_satis` ve `tahmin_edilen_satis` sütunları.
-- **`grafikler/model_performans_karsilastirma.png`:** Üç metriği model bazında karşılaştıran grafik.
+## 8. Kurulum Adımları
 
-Bu ölçümlerde daha düşük MAE, RMSE ve WAPE doğrulama kayıtlarında daha küçük tahmin hatasına karşılık gelir.
+Komutları proje ana klasöründe Windows PowerShell ile çalıştırın:
 
-## 8. Notlar
+```powershell
+py -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+```
 
-- Eğitim verisi `2017-05-16` tarihinden önceki kayıtları, doğrulama verisi ise bu tarih ve sonrasını içerir.
-- Basit tahmin yöntemi ve V2 modelinin gecikmeli özellikleri, tahmin edilen günden önceki gerçek satışlardan yararlanır. V2 özellikleri önceki 7, 14 ve 28 günlük satışları ve önceki 7 günlük ortalamayı içerir. Doğrulama günlük tahmin senaryosunda, daha önceki doğrulama günlerinin gerçek satışları sonraki günlerin geçmiş özelliklerinde kullanılabilir; hedef günün veya geleceğin gerçek `sales` değeri tahmin girdisi değildir.
-- Bu çalışma özel günler ve satışlar arasındaki ilişkileri karşılaştırır. Gözlenen farklar tek başına özel günlerin satış değişimine neden olduğunu kanıtlamaz.
+CSV tabanlı akışı çalıştırmadan önce `data/train.csv` dosyasını [Veri Setinin Açıklaması](#5-veri-setinin-açıklaması) bölümünde belirtildiği şekilde yerleştirin.
+
+## 9. CSV Modunda Çalıştırma
+
+Veri erişim katmanında varsayılan kaynak CSV'dir. Aşağıdaki örnekte kaynak açıkça seçilir ve Baseline, V1 ve V2 sırayla çalıştırılır:
+
+```powershell
+$env:DATA_SOURCE = "csv"
+python .\python\basit_tahmin.py
+python .\python\model_egitimi.py
+python .\python\model_egitimi_v2.py
+```
+
+`model_egitimi_v2.py` çalıştırıldığında model karşılaştırması, V2 doğrulama tahminleri ve performans grafiği yenilenir.
+
+## 10. PostgreSQL Bağlantısı ve `.env.example`
+
+PostgreSQL kullanımı isteğe bağlıdır. Proje ana klasöründe örnek dosyayı kopyalayın:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Yerel `.env` dosyasındaki `DATABASE_URL` değerini kendi PostgreSQL bağlantı bilgilerinizle yapılandırın. Örnek biçim:
+
+```text
+DATABASE_URL="postgresql+psycopg://KULLANICI:SIFRE@SUNUCU:5432/VERITABANI"
+```
+
+Gerçek bağlantı bilgilerini `.env.example` dosyasına, kaynak koda veya herkese açık paylaşımlara koymayın. Yalnızca örnek değerler içeren `.env.example` dosyası başlangıç şablonudur.
+
+Veritabanı modunda `public.satislar`, `public.magazalar` ve `public.tatil_etkinlikleri` tabloları beklenir. `python/referans_verilerini_aktar.py` mağaza ve tatil tablolarını oluşturup yerel referans CSV'lerinden aktarır. `python/veri_aktar.py` ise önceden oluşturulmuş ve `train.csv` sütunlarıyla uyumlu `public.satislar` tablosuna satış verisi aktarır. Önce `public.satislar` tablosunu bu sütunlarla hazırlayın; ardından referans ve satış verilerini yükleyin:
+
+```powershell
+python .\python\referans_verilerini_aktar.py
+python .\python\veri_aktar.py
+```
+
+Bağlantıyı ve `public.satislar` tablosuna erişimi kontrol etmek için:
+
+```powershell
+python .\python\database.py
+```
+
+Gerekli tablolar hazırlandıktan sonra V2'yi PostgreSQL kaynağından çalıştırmak için:
+
+```powershell
+$env:DATA_SOURCE = "postgresql"
+python .\python\model_egitimi_v2.py
+```
+
+## 11. Sonuçlar ve Grafikler
+
+V2 betiği aşağıdaki çıktıları oluşturur veya günceller:
+
+- [sonuclar/model_karsilastirma.csv](sonuclar/model_karsilastirma.csv) — Baseline, V1 ve V2 metrikleri
+- [sonuclar/v2_tahminler.csv](sonuclar/v2_tahminler.csv) — doğrulama dönemindeki gerçek ve tahmin edilen satışlar
+- [grafikler/model_performans_karsilastirma.png](grafikler/model_performans_karsilastirma.png) — üç performans ölçütünün modeller arasındaki karşılaştırması
+
+![Model performans karşılaştırması](grafikler/model_performans_karsilastirma.png)
+
+`grafikler/` klasöründe ayrıca günlük satışlar, özel gün karşılaştırmaları, tahmin hataları ve mağaza/kategori analizleri için oluşturulmuş grafikler bulunur. İlgili analiz betikleri `python/01_veri_inceleme.py`–`python/05_grafikleri_kaydet.py`, `python/grafikler.py`, `python/tahmin_grafikleri.py`, `python/ozel_gun_model_analizi.py`, `python/ozel_gun_hata_analizi.py`, `python/en_yuksek_tahmin_hatalari.py` ve `python/magaza_kategori_model_analizi.py` dosyalarıdır. V2 tahminlerine dayanan analiz betikleri çalıştırıldığında V2 modeli yeniden çalıştırılabilir.
+
+Ek analiz tabloları `sonuclar/` klasöründe yer alır; bunlara örnek olarak [kategori_mae_wape.csv](sonuclar/kategori_mae_wape.csv), [magaza_mae_wape.csv](sonuclar/magaza_mae_wape.csv) ve [en_yuksek_tahmin_hatalari.csv](sonuclar/en_yuksek_tahmin_hatalari.csv) verilebilir.
