@@ -1,6 +1,18 @@
-.env
-.venv/
-**pycache**/
-**/**pycache**/
+# Python
+__pycache__/
 *.py[cod]
-/data/train.csv
+.venv/
+venv/
+
+# Secrets
+.env
+
+# Local database / generated model artifacts
+*.db
+*.joblib
+
+# IDE
+.idea/
+.vscode/
+
+data/train.csv

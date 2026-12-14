@@ -152,3 +152,63 @@ V2 betiği aşağıdaki çıktıları oluşturur veya günceller:
 `grafikler/` klasöründe ayrıca günlük satışlar, özel gün karşılaştırmaları, tahmin hataları ve mağaza/kategori analizleri için oluşturulmuş grafikler bulunur. İlgili analiz betikleri `python/01_veri_inceleme.py`–`python/05_grafikleri_kaydet.py`, `python/grafikler.py`, `python/tahmin_grafikleri.py`, `python/ozel_gun_model_analizi.py`, `python/ozel_gun_hata_analizi.py`, `python/en_yuksek_tahmin_hatalari.py` ve `python/magaza_kategori_model_analizi.py` dosyalarıdır. V2 tahminlerine dayanan analiz betikleri çalıştırıldığında V2 modeli yeniden çalıştırılabilir.
 
 Ek analiz tabloları `sonuclar/` klasöründe yer alır; bunlara örnek olarak [kategori_mae_wape.csv](sonuclar/kategori_mae_wape.csv), [magaza_mae_wape.csv](sonuclar/magaza_mae_wape.csv) ve [en_yuksek_tahmin_hatalari.csv](sonuclar/en_yuksek_tahmin_hatalari.csv) verilebilir.
+
+
+## 12. Web Arayüzü
+
+Proje, mevcut V2 model sonuçlarını incelemek için Streamlit tabanlı koyu temalı bir web arayüzü içerir. Arayüzde PostgreSQL bağlantı durumu, tahmin kayıt sayısı, MAE, RMSE, WAPE, tarih-mağaza-kategori bazında kayıt sorgulama, geçmiş tahmin tablosu, filtreler ve gerçek/tahmin karşılaştırma grafiği bulunur.
+
+Arayüzdeki **Tahmin Sonucu Sorgula** bölümü, `sonuclar/v2_tahminler.csv` içindeki doğrulama sonuçlarını sorgular; henüz yeni gelecek tarihleri için tahmin üretmez. Böylece ekranda gösterilen sonuçlar mevcut model çıktısına dayanır, örnek veya uydurma tahmin gösterilmez.
+
+Yerel ortamda arayüzü başlatmak için:
+
+```powershell
+python -m pip install -r requirements.txt
+streamlit run app.py
+```
+
+Tarayıcıda `http://localhost:8501` adresini açın.
+
+## 13. Docker ile Çalıştırma
+
+Proje kök klasöründe `.env.example` dosyasını `.env` adıyla kopyalayın ve `POSTGRES_PASSWORD` değerini güçlü bir parola ile değiştirin. `.env` dosyası Git'e eklenmemelidir.
+
+```powershell
+Copy-Item .env.example .env
+docker compose up --build
+```
+
+Arayüz: `http://localhost:8501`
+
+PostgreSQL: `localhost:5432`
+
+Docker Compose iki servisi başlatır: `app` (Streamlit arayüzü) ve `db` (PostgreSQL 16). Veritabanı verileri `postgres_data` adlı kalıcı Docker volume içinde saklanır. İlk açılışta PostgreSQL veritabanı boş olur; Compose mevcut CSV verilerini otomatik olarak PostgreSQL'e yüklemez. Uygulama ilk açılışta CSV sonuç dosyalarını görüntüler. PostgreSQL'e veri aktarmak için yukarıdaki PostgreSQL aktarım adımlarını izleyin.
+
+Servisleri durdurmak için:
+
+```powershell
+docker compose down
+```
+
+Veritabanı volume'unu da silmek (veritabanı kayıtlarını kalıcı olarak kaldırır) için:
+
+```powershell
+docker compose down -v
+```
+
+## 14. Önemli Dosyalar
+
+```text
+SpecialDaySalesPrediction/
+├── app.py                  # Streamlit web arayüzü
+├── main.py                 # V2 modelini tek komutla çalıştırma
+├── Dockerfile              # Uygulama imajı
+├── docker-compose.yml      # Streamlit + PostgreSQL servisleri
+├── .dockerignore
+├── .env.example
+├── requirements.txt
+├── data/
+├── python/                 # Veri hazırlama, model ve veritabanı betikleri
+├── grafikler/
+└── sonuclar/
+```
